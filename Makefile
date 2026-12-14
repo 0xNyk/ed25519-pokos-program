@@ -8,7 +8,7 @@ nightly = +${RUST_TOOLCHAIN_NIGHTLY}
 make-path = $1
 
 # The packages of the workspace, for the local CI.
-PACKAGES = interface prover verifier program
+PACKAGES = air interface prover verifier program
 
 .PHONY: ci rust-toolchain-nightly solana-cli-version audit spellcheck format-rust test-prover-default-settings
 
@@ -40,9 +40,16 @@ format-check-%:
 powerset-%:
 	cargo $(nightly) hack check --feature-powerset --all-targets --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
 
+# The no_std check builds for the bpf target unless a package overrides it.  The dependencies of
+# the air crate do not build there, since bpfel-unknown-none has no atomics, so it is checked on
+# a bare-metal target that has them.
+NO_STD_TARGET = bpfel-unknown-none
+
+check-no-std-alloc-air: NO_STD_TARGET = thumbv7em-none-eabihf
+
 check-no-std-alloc-%:
 	cargo $(nightly) hack check \
-		--target bpfel-unknown-none \
+		--target $(NO_STD_TARGET) \
 		--each-feature \
 		--manifest-path $(call make-path,$*)/Cargo.toml \
 		-Zbuild-std=alloc,core \
