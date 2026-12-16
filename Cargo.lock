@@ -386,7 +386,7 @@ dependencies = [
  "p3-matrix",
  "p3-maybe-rayon",
  "p3-util",
- "spin",
+ "spin 0.12.3",
  "tracing",
 ]
 
@@ -423,7 +423,7 @@ dependencies = [
  "p3-util",
  "rand",
  "serde",
- "spin",
+ "spin 0.12.3",
  "thiserror",
  "tracing",
 ]
@@ -507,7 +507,7 @@ dependencies = [
  "p3-util",
  "rand",
  "serde",
- "spin",
+ "spin 0.12.3",
  "thiserror",
  "tracing",
 ]
@@ -531,7 +531,7 @@ dependencies = [
  "p3-util",
  "rand",
  "serde",
- "spin",
+ "spin 0.12.3",
  "tracing",
 ]
 
@@ -858,6 +858,27 @@ dependencies = [
 [[package]]
 name = "solana-ed25519-pokos-verifier"
 version = "0.1.0"
+dependencies = [
+ "p3-air",
+ "p3-challenger",
+ "p3-commit",
+ "p3-dft",
+ "p3-field",
+ "p3-fri",
+ "p3-keccak",
+ "p3-koala-bear",
+ "p3-matrix",
+ "p3-merkle-tree",
+ "p3-symmetric",
+ "p3-uni-stark",
+ "p3-util",
+ "rand",
+ "solana-define-syscall",
+ "solana-ed25519-pokos-air",
+ "spin 0.10.1",
+ "tracing",
+ "wincode",
+]
 
 [[package]]
 name = "solana-instruction"
@@ -889,6 +910,12 @@ name = "solana-sanitize"
 version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dcf09694a0fc14e5ffb18f9b7b7c0f15ecb6eac5b5610bf76a1853459d19daf9"
+
+[[package]]
+name = "spin"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "023a211cb3138dbc438680b32560ad89f699977624c9f8dbb95a47d5b4c07dd3"
 
 [[package]]
 name = "spin"
