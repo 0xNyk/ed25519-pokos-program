@@ -8,6 +8,7 @@
 #![no_std]
 extern crate alloc;
 
+pub mod air;
 pub mod challenger;
 pub mod config;
 pub mod gate;
