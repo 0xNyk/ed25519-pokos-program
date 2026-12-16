@@ -192,7 +192,6 @@ name = "ed25519-pokos"
 version = "0.1.0"
 dependencies = [
  "curve25519-dalek",
- "ed25519-pokos-air",
  "num-bigint",
  "p3-air",
  "p3-challenger",
@@ -209,17 +208,9 @@ dependencies = [
  "rand",
  "sha2",
  "solana-ed25519",
+ "solana-ed25519-pokos-air",
  "wincode",
  "zeroize",
-]
-
-[[package]]
-name = "ed25519-pokos-air"
-version = "0.1.0"
-dependencies = [
- "p3-air",
- "p3-field",
- "p3-koala-bear",
 ]
 
 [[package]]
@@ -839,6 +830,15 @@ dependencies = [
  "sha2",
  "subtle",
  "zeroize",
+]
+
+[[package]]
+name = "solana-ed25519-pokos-air"
+version = "0.1.0"
+dependencies = [
+ "p3-air",
+ "p3-field",
+ "p3-koala-bear",
 ]
 
 [[package]]
