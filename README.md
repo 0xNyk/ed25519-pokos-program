@@ -7,7 +7,7 @@ Solana program that will verify it on chain.
 
 | Crate | Role |
 | --- | --- |
-| `prover/` | The prover and an off-chain verifier of the proof (`ed25519-pokos`).  See its README. |
+| `prover/` | The prover and an off-chain verifier of the proof (`solana-ed25519-pokos-prover`).  See its README. |
 | `interface/` | Instructions, account state, errors, and client-side instruction builders of the program. |
 | `program/` | The on-chain processor.  A placeholder. |
 | `verifier/` | The staged `no_std` verifier that the program runs.  A placeholder. |
