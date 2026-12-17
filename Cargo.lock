@@ -188,41 +188,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ed25519-pokos"
-version = "0.1.0"
-dependencies = [
- "curve25519-dalek",
- "ed25519-pokos-air",
- "num-bigint",
- "p3-air",
- "p3-challenger",
- "p3-commit",
- "p3-dft",
- "p3-field",
- "p3-fri",
- "p3-keccak",
- "p3-koala-bear",
- "p3-matrix",
- "p3-merkle-tree",
- "p3-symmetric",
- "p3-uni-stark",
- "rand",
- "sha2",
- "solana-ed25519",
- "wincode",
- "zeroize",
-]
-
-[[package]]
-name = "ed25519-pokos-air"
-version = "0.1.0"
-dependencies = [
- "p3-air",
- "p3-field",
- "p3-koala-bear",
-]
-
-[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -842,6 +807,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "solana-ed25519-pokos-air"
+version = "0.1.0"
+dependencies = [
+ "p3-air",
+ "p3-field",
+ "p3-koala-bear",
+]
+
+[[package]]
 name = "solana-ed25519-pokos-interface"
 version = "0.1.0"
 dependencies = [
@@ -854,6 +828,32 @@ dependencies = [
 [[package]]
 name = "solana-ed25519-pokos-program"
 version = "0.1.0"
+
+[[package]]
+name = "solana-ed25519-pokos-prover"
+version = "0.1.0"
+dependencies = [
+ "curve25519-dalek",
+ "num-bigint",
+ "p3-air",
+ "p3-challenger",
+ "p3-commit",
+ "p3-dft",
+ "p3-field",
+ "p3-fri",
+ "p3-keccak",
+ "p3-koala-bear",
+ "p3-matrix",
+ "p3-merkle-tree",
+ "p3-symmetric",
+ "p3-uni-stark",
+ "rand",
+ "sha2",
+ "solana-ed25519",
+ "solana-ed25519-pokos-air",
+ "wincode",
+ "zeroize",
+]
 
 [[package]]
 name = "solana-ed25519-pokos-verifier"
