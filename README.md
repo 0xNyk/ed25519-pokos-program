@@ -100,6 +100,10 @@ version, are set at the top of the `Makefile`.
 
 Code and tests build with Rust 1.98.1 (`rust-toolchain.toml`) and the Agave 4.4.2
 `cargo build-sbf`.  The program tests load `target/deploy/*.so`, so build the program first.
+`build-sbf-<package>` runs `scripts/build-sbf.sh`, which builds from scratch and fails if the
+program links a function whose stack frame is over the limit: `cargo build-sbf` reports one
+as an error and succeeds all the same.  The Poseidon1 code of `p3-koala-bear` is reported on
+every build, and passes because the program does not link it.
 Tests run with `--release`: the debug build of the verifier is far too slow.  Words the
 spellcheck does not know go to `scripts/pokos.dic`.
 

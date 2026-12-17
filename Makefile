@@ -58,8 +58,10 @@ check-no-std-alloc-%:
 build-doc-%:
 	RUSTDOCFLAGS="-D warnings" cargo $(nightly) doc --all-features --no-deps --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
 
+# `cargo build-sbf` succeeds when a function needs more stack than SBF has, so the script also
+# checks that the program links no such function.
 build-sbf-%:
-	cargo build-sbf --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
+	./scripts/build-sbf.sh $(call make-path,$*)/Cargo.toml $(ARGS)
 
 # The verifier is far too slow to test without optimization.  The program tests load the SBF
 # build from target/deploy, which .cargo/config.toml names.
