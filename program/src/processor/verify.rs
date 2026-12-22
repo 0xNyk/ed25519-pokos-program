@@ -32,6 +32,7 @@ pub(super) fn verify(
         header,
         scratch,
         proof,
+        ..
     } = read_buffer_mut(&mut data)?;
     check_step_is_next(header, step)?;
     // The last step records the receipt, so its accounts are checked before the costly work.

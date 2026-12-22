@@ -180,6 +180,9 @@ Initialize ──▶ WriteProof × n ──▶ Verify 0 … 16 ──▶ context
 
 The buffer is a small state machine: `Uninitialized`, `Uploading`, `Verifying`, `Verified`.
 `Verify` must name the buffer's next step, so no step is skipped or repeated.
+Initialization records `PROOF_BUFFER_VERSION` in the byte before the proof.  Bump this
+version for incompatible changes to the steps or scratch layout.  The authority can still
+close an older buffer and recover its lamports, but must start a new buffer to continue.
 
 In total a proof takes about 28 transactions: one to create the buffer, 26 that upload and
 verify, and one to close it.

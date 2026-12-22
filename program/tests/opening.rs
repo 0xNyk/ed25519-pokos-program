@@ -12,7 +12,9 @@ use solana_ed25519_pokos_interface::error::ProofError;
 use solana_ed25519_pokos_interface::instruction::{
     ProofInstruction, VERIFY_STEPS, VerifyData, initialize_proof_buffer, verify, write_chunk,
 };
-use solana_ed25519_pokos_interface::state::{BufferStatus, ProofContextState, proof_buffer_len};
+use solana_ed25519_pokos_interface::state::{
+    BufferStatus, ProofBufferMut, ProofContextState, proof_buffer_len,
+};
 use solana_ed25519_pokos_interface::transaction::{
     STEP_COMPUTE_UNIT_LIMIT, STEP_HEAP_BYTES, UploadPlan, step_compute_unit_limit,
     upload_and_verify, write_proof,
@@ -115,6 +117,29 @@ fn a_real_proof_verifies_within_one_transaction_per_step() {
     let context = ProofContextState::from_bytes(&accounts[2].1.data).unwrap();
     assert_eq!(context.statement, proof.statement);
     assert_eq!(context.context_state_authority.as_ref(), authority.as_ref());
+}
+
+#[test]
+fn verification_cannot_resume_after_an_incompatible_upgrade() {
+    let mollusk = mollusk();
+    let proof = real_proof();
+    let (buffer, authority, accounts) = uploaded(&mollusk, &proof);
+    let mut accounts = mollusk
+        .process_and_validate_instruction(
+            &verify(&buffer, &authority, 0, None),
+            &accounts,
+            &[Check::success()],
+        )
+        .resulting_accounts;
+
+    // Restore the unversioned layout after the first step has saved its work.
+    let buffer_data = ProofBufferMut::split(&mut accounts[0].1.data).unwrap();
+    *buffer_data.version = 0;
+    mollusk.process_and_validate_instruction(
+        &verify(&buffer, &authority, 1, None),
+        &accounts,
+        &[Check::err(ProgramError::InvalidAccountData)],
+    );
 }
 
 #[test]

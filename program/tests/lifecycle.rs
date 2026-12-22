@@ -12,7 +12,8 @@ use solana_ed25519_pokos_interface::instruction::{
 };
 use solana_ed25519_pokos_interface::proof_data::Ed25519PokosStatement;
 use solana_ed25519_pokos_interface::state::{
-    BufferStatus, PROOF_OFFSET, ProofContextState, proof_buffer_len,
+    BufferStatus, PROOF_BUFFER_VERSION, PROOF_OFFSET, ProofBuffer, ProofBufferMut,
+    ProofContextState, proof_buffer_len,
 };
 use solana_ed25519_pokos_interface::transaction::{MAX_CHUNK_LEN, write_proof};
 use solana_instruction::Instruction;
@@ -20,7 +21,7 @@ use solana_program_error::ProgramError;
 
 mod common;
 
-use common::{custom, header, mollusk, owned, proof_space};
+use common::{custom, mollusk, owned, proof_space};
 
 const PROOF_LEN: usize = 2_000;
 
@@ -85,12 +86,16 @@ impl Fixture {
 fn initialize_records_the_statement() {
     let f = Fixture::new();
     let accounts = f.initialized();
-    let header = header(&accounts[0].1);
+    let buffer = ProofBuffer::try_from_bytes(&accounts[0].1.data).unwrap();
+    let header = buffer.header;
     assert_eq!(header.authority.to_bytes(), f.authority.to_bytes());
     assert_eq!(header.statement, statement());
     assert_eq!(header.proof_len(), PROOF_LEN);
     assert_eq!(header.status(), Some(BufferStatus::Uploading));
     assert_eq!(header.next_step(), 0);
+    assert_eq!(*buffer.version, PROOF_BUFFER_VERSION);
+    // Keep the proof at the same offset as in buffers without a version.
+    assert_eq!(PROOF_OFFSET, 171 + 96 * 1024);
 }
 
 #[test]
@@ -112,13 +117,16 @@ fn initialize_needs_the_authority_to_sign() {
 fn initialize_rejects_a_dirty_scratch_area() {
     let f = Fixture::new();
     let ix = initialize_proof_buffer(&f.buffer, &f.authority, statement(), PROOF_LEN as u32);
-    let mut dirty = owned(proof_buffer_len(PROOF_LEN));
-    dirty.data[PROOF_OFFSET - 1] = 1;
-    f.run(
-        &ix,
-        &[(f.buffer, dirty), (f.authority, wallet())],
-        &[custom(ProofError::InvalidBufferState)],
-    );
+    // Neither the last scratch byte nor the version byte may be set.
+    for offset in [PROOF_OFFSET - 2, PROOF_OFFSET - 1] {
+        let mut dirty = owned(proof_buffer_len(PROOF_LEN));
+        dirty.data[offset] = 1;
+        f.run(
+            &ix,
+            &[(f.buffer, dirty), (f.authority, wallet())],
+            &[custom(ProofError::InvalidBufferState)],
+        );
+    }
 }
 
 #[test]
@@ -224,7 +232,30 @@ fn malformed_instruction_data_is_rejected() {
 #[test]
 fn close_returns_lamports_to_the_destination() {
     let f = Fixture::new();
-    let mut accounts = f.initialized();
+    check_close(&f, f.initialized());
+}
+
+#[test]
+fn an_incompatible_buffer_can_only_be_closed() {
+    let f = Fixture::new();
+    let write = write_proof(&f.buffer, &f.authority, &[0; 10]).remove(0);
+    let first_step = verify(&f.buffer, &f.authority, 0, None);
+    for version in [0, PROOF_BUFFER_VERSION.wrapping_add(1)] {
+        let mut accounts = f.initialized();
+        let buffer = ProofBufferMut::split(&mut accounts[0].1.data).unwrap();
+        *buffer.version = version;
+        for ix in [&write, &first_step] {
+            f.run(
+                ix,
+                &accounts,
+                &[Check::err(ProgramError::InvalidAccountData)],
+            );
+        }
+        check_close(&f, accounts);
+    }
+}
+
+fn check_close(f: &Fixture, mut accounts: Vec<(Address, Account)>) {
     let destination = Address::new_unique();
     accounts.push((destination, wallet()));
     let ix = close_proof_buffer(&f.buffer, &destination, &f.authority);
@@ -238,6 +269,14 @@ fn close_returns_lamports_to_the_destination() {
     let buffer = &result.resulting_accounts[0].1;
     assert_eq!(buffer.lamports, 0);
     assert_eq!(result.resulting_accounts[1].1.lamports, 2_000_000);
+
+    let mut unsigned = ix;
+    unsigned.accounts[2].is_signer = false;
+    f.run(
+        &unsigned,
+        &ordered,
+        &[Check::err(ProgramError::MissingRequiredSignature)],
+    );
 
     let stranger = Address::new_unique();
     let ix = close_proof_buffer(&f.buffer, &destination, &stranger);

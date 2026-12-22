@@ -40,7 +40,7 @@ impl BufferStatus {
 /// The account is laid out as
 ///
 /// ```text
-/// [ ProofBufferHeader ][ scratch: SCRATCH_LEN bytes ][ proof: proof_len bytes ]
+/// [ ProofBufferHeader ][ scratch: SCRATCH_LEN bytes ][ version: u8 ][ proof: proof_len bytes ]
 /// ```
 ///
 /// The scratch area is where the verification keeps what its steps pass on to one another.
@@ -89,26 +89,33 @@ impl ProofBufferHeader {
     }
 }
 
+/// Bump this for incompatible changes to the verification steps or scratch layout.
+/// The last byte before the proof was unused and zero in older buffers.  Keeping the
+/// version there preserves the header, the proof offset and the account length.
+pub const PROOF_BUFFER_VERSION: u8 = 1;
+
 /// Byte length of the scratch area of a proof buffer.
 ///
 /// The verifier checks at compile time that its saved state fits.
-pub const SCRATCH_LEN: usize = 96 * 1024;
+pub const SCRATCH_LEN: usize = 96 * 1024 - 1;
 
 /// Where the proof begins in a proof buffer account.
-pub const PROOF_OFFSET: usize = ProofBufferHeader::LEN + SCRATCH_LEN;
+pub const PROOF_OFFSET: usize = ProofBufferHeader::LEN + SCRATCH_LEN + 1;
 
 /// Byte length of a proof buffer account for a proof of `proof_len` bytes.
 pub const fn proof_buffer_len(proof_len: usize) -> usize {
     PROOF_OFFSET.saturating_add(proof_len)
 }
 
-/// The data of a proof buffer account, as its three parts.
+/// The data of a proof buffer account, as its four parts.
 #[derive(Clone, Copy, Debug)]
 pub struct ProofBuffer<'a> {
     /// The header.
     pub header: &'a ProofBufferHeader,
     /// The scratch area, of [`SCRATCH_LEN`] bytes.
     pub scratch: &'a [u8],
+    /// The version of the saved verification state.
+    pub version: &'a u8,
     /// The space of the proof, of which the header says how much is written.
     pub proof: &'a [u8],
 }
@@ -118,36 +125,42 @@ impl<'a> ProofBuffer<'a> {
     /// length its header declares.
     pub fn try_from_bytes(data: &'a [u8]) -> Option<Self> {
         let (header, rest) = data.split_at_checked(ProofBufferHeader::LEN)?;
-        let (scratch, proof) = rest.split_at_checked(SCRATCH_LEN)?;
+        let (scratch, rest) = rest.split_at_checked(SCRATCH_LEN)?;
+        let (version, proof) = rest.split_first()?;
         let header = ProofBufferHeader::from_bytes(header).ok()?;
         (proof.len() == header.proof_len()).then_some(Self {
             header,
             scratch,
+            version,
             proof,
         })
     }
 }
 
-/// The data of a proof buffer account, as its three parts, to write to.
+/// The data of a proof buffer account, as its four parts, to write to.
 #[derive(Debug)]
 pub struct ProofBufferMut<'a> {
     /// The header.
     pub header: &'a mut ProofBufferHeader,
     /// The scratch area, of [`SCRATCH_LEN`] bytes.
     pub scratch: &'a mut [u8],
+    /// The version of the saved verification state.
+    pub version: &'a mut u8,
     /// The space of the proof, of which the header says how much is written.
     pub proof: &'a mut [u8],
 }
 
 impl<'a> ProofBufferMut<'a> {
     /// Splits the data of a buffer that may not be initialized: the header is not read, so
-    /// the proof is whatever follows the scratch area.  `None` if the data is too short.
+    /// the proof is whatever follows the version byte.  `None` if the data is too short.
     pub fn split(data: &'a mut [u8]) -> Option<Self> {
         let (header, rest) = data.split_at_mut_checked(ProofBufferHeader::LEN)?;
-        let (scratch, proof) = rest.split_at_mut_checked(SCRATCH_LEN)?;
+        let (scratch, rest) = rest.split_at_mut_checked(SCRATCH_LEN)?;
+        let (version, proof) = rest.split_first_mut()?;
         Some(Self {
             header: ProofBufferHeader::from_bytes_mut(header).ok()?,
             scratch,
+            version,
             proof,
         })
     }

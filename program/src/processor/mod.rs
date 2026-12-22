@@ -10,7 +10,7 @@ use pinocchio::{AccountView, Address, ProgramResult};
 use solana_ed25519_pokos_interface::instruction::{
     InitializeProofBufferData, ProofInstruction, VerifyData, WriteProofData,
 };
-use solana_ed25519_pokos_interface::state::{ProofBuffer, ProofBufferMut};
+use solana_ed25519_pokos_interface::state::{PROOF_BUFFER_VERSION, ProofBuffer, ProofBufferMut};
 
 use wincode::SchemaRead;
 use wincode::config::DefaultConfig;
@@ -95,9 +95,12 @@ fn read_buffer(data: &[u8]) -> Result<ProofBuffer<'_>, ProgramError> {
     ProofBuffer::try_from_bytes(data).ok_or(ProgramError::InvalidAccountData)
 }
 
-/// The parts of an initialized buffer to write to, with the check of [`read_buffer`].
+/// Only the current version may be written or verified. Closing uses [`read_buffer`]
+/// so the authority can still recover the lamports after an incompatible upgrade.
 fn read_buffer_mut(data: &mut [u8]) -> Result<ProofBufferMut<'_>, ProgramError> {
-    ProofBufferMut::try_from_bytes(data).ok_or(ProgramError::InvalidAccountData)
+    ProofBufferMut::try_from_bytes(data)
+        .filter(|buffer| *buffer.version == PROOF_BUFFER_VERSION)
+        .ok_or(ProgramError::InvalidAccountData)
 }
 
 /// Checks that `buffer` is a writable buffer of the program and that `authority`, which

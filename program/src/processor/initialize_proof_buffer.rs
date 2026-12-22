@@ -5,7 +5,8 @@ use pinocchio::{AccountView, Address, ProgramResult};
 use solana_ed25519_pokos_interface::error::ProofError;
 use solana_ed25519_pokos_interface::proof_data::Ed25519PokosStatement;
 use solana_ed25519_pokos_interface::state::{
-    BufferStatus, MAX_PROOF_LEN, ProofBufferHeader, ProofBufferMut, proof_buffer_len,
+    BufferStatus, MAX_PROOF_LEN, PROOF_BUFFER_VERSION, PROOF_OFFSET, ProofBufferHeader,
+    ProofBufferMut, proof_buffer_len,
 };
 
 use super::{check_owner, check_signer, check_writable};
@@ -35,11 +36,8 @@ pub(super) fn initialize_proof_buffer(
     if data[..ProofBufferHeader::LEN].iter().any(|&b| b != 0) {
         return Err(ProofError::InvalidBufferState.into());
     }
-    let ProofBufferMut {
-        header, scratch, ..
-    } = ProofBufferMut::split(&mut data).ok_or(ProgramError::InvalidAccountData)?;
-    // The verifier trusts the scratch area to start as zeros.
-    if scratch
+    // Check the whole scratch area and the version byte together.
+    if data[ProofBufferHeader::LEN..PROOF_OFFSET]
         .as_chunks::<8>()
         .0
         .iter()
@@ -47,6 +45,10 @@ pub(super) fn initialize_proof_buffer(
     {
         return Err(ProofError::InvalidBufferState.into());
     }
+    let ProofBufferMut {
+        header, version, ..
+    } = ProofBufferMut::split(&mut data).ok_or(ProgramError::InvalidAccountData)?;
+    *version = PROOF_BUFFER_VERSION;
     header.authority = *authority.address();
     header.statement = statement;
     header.proof_len = (proof_len as u32).to_le_bytes();
